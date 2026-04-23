@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as db from "../db/index.js";
+import { requireAuth } from "../middleware/auth.js";
 import fs from "fs";
 import multer from "multer";
 import path from "path";
@@ -8,7 +9,7 @@ import { customAlphabet } from "nanoid";
 const router = Router();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const uploadDir = path.resolve(__dirname, "../../frontend/public/images/users");
+const uploadDir = process.env.UPLOADS_DIR ?? path.resolve(__dirname, "../../frontend/public/images/users");
 const nanoid = customAlphabet("0123456789", 4);
 const storage = multer.diskStorage({
     destination: (req, _file, cb) => {
@@ -26,7 +27,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 router.get("/", async (req, res) => {
     try {
-        const result = await db.query("SELECT * FROM users");
+        const result = await db.query("SELECT users_id, users_name, users_email, users_avatar, users_payment FROM users");
         res.send(result.rows);
     }
     catch (err) {
@@ -40,7 +41,7 @@ router.get("/", async (req, res) => {
 });
 router.get("/:users_id", async (req, res) => {
     try {
-        const result = await db.query("SELECT * FROM users WHERE users_id = $1", [
+        const result = await db.query("SELECT users_id, users_name, users_email, users_avatar, users_payment FROM users WHERE users_id = $1", [
             req.params.users_id,
         ]);
         res.send(result.rows[0]);
@@ -54,7 +55,7 @@ router.get("/:users_id", async (req, res) => {
         });
     }
 });
-router.post("/:users_id/avatar", upload.single("avatar"), async (req, res) => {
+router.post("/:users_id/avatar", requireAuth, upload.single("avatar"), async (req, res) => {
     try {
         if (!req.file) {
             console.log("Avatar uploaded without file in request");
@@ -77,8 +78,8 @@ router.post("/:users_id/avatar", upload.single("avatar"), async (req, res) => {
         const newPath = path.join(uploadDir, newFilename);
         try {
             fs.renameSync(file.path, newPath);
-            const avatarPath = `images/users/${newFilename}`;
-            const result = await db.query("UPDATE users SET users_avatar = $1 WHERE users_id = $2 RETURNING *", [avatarPath, userId]);
+            const avatarPath = `/uploads/avatars/${newFilename}`;
+            const result = await db.query("UPDATE users SET users_avatar = $1 WHERE users_id = $2 RETURNING users_id, users_name, users_email, users_avatar, users_payment", [avatarPath, userId]);
             console.log("Avatar saved for user", userId, "->", avatarPath);
             res.status(200).json({
                 message: "Avatar uploaded successfully",
@@ -108,7 +109,7 @@ router.post("/:users_id/avatar", upload.single("avatar"), async (req, res) => {
         });
     }
 });
-router.patch("/:users_id", async (req, res) => {
+router.patch("/:users_id", requireAuth, async (req, res) => {
     const { userName, userEmail, userAvatar, userPayment } = req.body;
     try {
         const updates = [];

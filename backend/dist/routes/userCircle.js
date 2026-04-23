@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as db from "../db/index.js";
+import { requireAuth } from "../middleware/auth.js";
 const router = Router();
 router.get("/:users_id", async (req, res) => {
     const query = `
@@ -68,7 +69,7 @@ router.get("/feed/:users_id", async (req, res) => {
         });
     }
 });
-router.post("/", async (req, res) => {
+router.post("/", requireAuth, async (req, res) => {
     const { userId, circleId, circleTier } = req.body;
     if (!circleTier) {
         return res.status(400).json({ error: "Please select the tier." });
@@ -93,7 +94,7 @@ router.post("/", async (req, res) => {
         res.status(500).json({ error: "Failed to create a userCircle" });
     }
 });
-router.delete("/:uc_id", async (req, res) => {
+router.delete("/:uc_id", requireAuth, async (req, res) => {
     try {
         const result = await db.query("DELETE FROM userCircle WHERE uc_id = $1", [
             req.params.uc_id,

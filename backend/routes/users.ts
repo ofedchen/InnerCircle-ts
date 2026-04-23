@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import * as db from "../db/index.js";
+import { requireAuth } from "../middleware/auth.js";
 import fs from "fs";
 import multer from "multer";
 import path from "path";
@@ -25,7 +26,7 @@ interface UpdateUserBody {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const uploadDir = path.resolve(__dirname, "../../frontend/public/images/users");
+const uploadDir = process.env.UPLOADS_DIR ?? path.resolve(__dirname, "../../frontend/public/images/users");
 const nanoid = customAlphabet("0123456789", 4);
 
 const storage = multer.diskStorage({
@@ -45,7 +46,9 @@ const upload = multer({ storage });
 
 router.get("/", async (req: Request, res: Response) => {
 	try {
-		const result = await db.query("SELECT * FROM users");
+		const result = await db.query(
+			"SELECT users_id, users_name, users_email, users_avatar, users_payment FROM users"
+		);
 		res.send(result.rows);
 	} catch (err: unknown) {
 		console.error("Error fetching all users", err);
@@ -61,7 +64,9 @@ router.get(
 	"/:users_id",
 	async (req: Request<{ users_id: string }>, res: Response) => {
 		try {
-			const result = await db.query("SELECT * FROM users WHERE users_id = $1", [
+			const result = await db.query(
+				"SELECT users_id, users_name, users_email, users_avatar, users_payment FROM users WHERE users_id = $1",
+				[
 				req.params.users_id,
 			]);
 			res.send(result.rows[0]);
@@ -78,6 +83,7 @@ router.get(
 
 router.post(
 	"/:users_id/avatar",
+	requireAuth,
 	upload.single("avatar"),
 	async (req: Request<{ users_id: string }>, res: Response) => {
 		try {
@@ -111,9 +117,9 @@ router.post(
 
 			try {
 				fs.renameSync(file.path, newPath);
-				const avatarPath = `images/users/${newFilename}`;
+				const avatarPath = `/uploads/avatars/${newFilename}`;
 				const result = await db.query(
-					"UPDATE users SET users_avatar = $1 WHERE users_id = $2 RETURNING *",
+					"UPDATE users SET users_avatar = $1 WHERE users_id = $2 RETURNING users_id, users_name, users_email, users_avatar, users_payment",
 					[avatarPath, userId]
 				);
 				console.log("Avatar saved for user", userId, "->", avatarPath);
@@ -150,6 +156,7 @@ router.post(
 
 router.patch(
 	"/:users_id",
+	requireAuth,
 	async (
 		req: Request<{ users_id: string }, {}, UpdateUserBody>,
 		res: Response

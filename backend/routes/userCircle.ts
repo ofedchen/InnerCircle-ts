@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import * as db from "../db/index.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -80,7 +81,8 @@ router.get("/feed/:users_id", async (req: Request, res: Response) => {
 
 router.post(
   "/",
-  async (req: Request<void, void, UserCircleBody>, res: Response) => {
+  requireAuth,
+  async (req: Request<{}, {}, UserCircleBody>, res: Response) => {
     const { userId, circleId, circleTier } = req.body;
 
     if (!circleTier) {
@@ -114,7 +116,7 @@ router.post(
   }
 );
 
-router.delete("/:uc_id", async (req: Request, res: Response) => {
+router.delete("/:uc_id", requireAuth, async (req: Request, res: Response) => {
   try {
     const result = await db.query("DELETE FROM userCircle WHERE uc_id = $1", [
       req.params.uc_id,

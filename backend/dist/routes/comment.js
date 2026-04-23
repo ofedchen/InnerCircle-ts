@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as db from "../db/index.js";
+import { requireAuth } from "../middleware/auth.js";
 const router = Router();
 router.get("/", async (req, res) => {
     const query = `
@@ -35,7 +36,7 @@ router.get("/:post_id", async (req, res) => {
         });
     }
 });
-router.post("/", async (req, res) => {
+router.post("/", requireAuth, async (req, res) => {
     const { userId, commentText, postId } = req.body;
     if (!postId) {
         return res
@@ -67,6 +68,22 @@ router.post("/", async (req, res) => {
     catch (err) {
         console.error("Error adding comment: ", err);
         res.status(500).json({ error: "Failed to post a comment" });
+    }
+});
+router.delete("/:users_id", requireAuth, async (req, res) => {
+    try {
+        const result = await db.query("DELETE FROM comment WHERE comment_author = $1", [
+            req.params.users_id,
+        ]);
+        res.status(200).json({ message: "User comments deleted!" });
+    }
+    catch (err) {
+        console.error("Error deleting the user comments: ", err);
+        const message = err instanceof Error ? err.message : String(err);
+        res.status(500).json({
+            error: "Failed to delete the user comments",
+            message,
+        });
     }
 });
 export default router;

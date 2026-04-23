@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import * as db from "../db/index.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -52,7 +53,8 @@ router.get(
 
 router.post(
   "/",
-  async (req: Request<void, void, CreateCommentBody>, res: Response) => {
+  requireAuth,
+  async (req: Request<{}, {}, CreateCommentBody>, res: Response) => {
     const { userId, commentText, postId } = req.body;
 
     if (!postId) {
@@ -102,6 +104,7 @@ router.post(
 
 router.delete(
   "/:users_id",
+  requireAuth,
   async (req: Request<{ users_id: string }>, res: Response) => {
     try {
       const result = await db.query("DELETE FROM comment WHERE comment_author = $1", [

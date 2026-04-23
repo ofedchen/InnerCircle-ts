@@ -5,8 +5,9 @@ users_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 users_name VARCHAR(50) NOT NULL,
 users_email VARCHAR(50) NOT NULL UNIQUE,
 users_avatar TEXT DEFAULT 'avatar1.png',
-users_pass TEXT NOT NULL),
-users_payment VARCHAR(50) DEFAULT 'VISA';
+users_pass TEXT NOT NULL,
+users_payment VARCHAR(50) DEFAULT 'VISA'
+);
 
 CREATE TABLE category (
 category_id SERIAL PRIMARY KEY,
@@ -53,6 +54,29 @@ comment_date TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
 post_id INTEGER,
 FOREIGN KEY (post_id) REFERENCES post (post_id)
 ON DELETE CASCADE);
+
+CREATE TABLE refresh_tokens (
+id SERIAL PRIMARY KEY,
+user_id uuid NOT NULL,
+FOREIGN KEY (user_id) REFERENCES users (users_id) ON DELETE CASCADE,
+token_hash TEXT NOT NULL UNIQUE,
+expires_at TIMESTAMPTZ NOT NULL,
+created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE subscriptions (
+sub_id SERIAL PRIMARY KEY,
+sub_user_id uuid NOT NULL,
+FOREIGN KEY (sub_user_id) REFERENCES users (users_id) ON DELETE CASCADE,
+sub_circle_id INTEGER NOT NULL,
+FOREIGN KEY (sub_circle_id) REFERENCES circle (circle_id) ON DELETE CASCADE,
+sub_tier VARCHAR(20) NOT NULL CHECK (sub_tier IN ('Gold', 'Silver', 'Bronze')),
+sub_start_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+sub_end_date TIMESTAMPTZ,
+stripe_subscription_id TEXT,
+stripe_customer_id TEXT,
+UNIQUE (sub_user_id, sub_circle_id)
+);
 
 
 INSERT INTO category (category_name, category_image)
