@@ -5,9 +5,7 @@ dotenv.config();
 
 const pool = new Pool({
 	connectionString: process.env.PGURI,
-	ssl: {
-		rejectUnauthorized: false,
-	},
+	ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false },
 });
 
 export const query = (text: string, params?: any[]) => {
