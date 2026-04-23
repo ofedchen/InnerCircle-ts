@@ -1,6 +1,6 @@
 services:
   backend:
-    image: ghcr.io/schwampus/innercircle-backend:latest
+    image: ghcr.io/ofedchen/innercircle-backend:latest
     build: backend
     env_file: ./backend/.env
     environment:
@@ -14,7 +14,7 @@ services:
       - infra_default
 
   frontend:
-    image: ghcr.io/schwampus/innercircle-frontend:latest
+    image: ghcr.io/ofedchen/innercircle-frontend:latest
     build:
       context: frontend
       args:
